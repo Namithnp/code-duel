@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Duel</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --raised: #232323; --border: rgba(255,255,255,0.10);
+    --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 17px; margin: 44px 0 12px; }
+  .sub, .muted { color: var(--ink-2); }
+  .sub { margin: 4px 0 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; position: relative; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+  .card .top { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 13px; }
+  .card .name { font-size: 20px; font-weight: 600; margin-top: 6px; }
+  .card .pts { font-size: 46px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .card .pts small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .card .meta { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  svg text { font: 12px system-ui, sans-serif; }
+  .tick { fill: var(--ink-2); }
+  .dlabel { fill: var(--ink); font-weight: 600; }
+  #tip { position: absolute; pointer-events: none; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  #tip b { display: block; margin-bottom: 2px; }
+
+  .crit { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .crit:last-child { border-bottom: 0; }
+  .clabel { font-weight: 600; cursor: help; }
+  .brow { display: grid; grid-template-columns: 90px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; }
+  .brow + .brow { margin-top: 6px; }
+  .bname { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+  .track { height: 8px; background: var(--raised); border-radius: 4px; }
+  .bar { height: 8px; border-radius: 4px; }
+  .bval { text-align: right; font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 500; font-size: 13px; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--raised); }
+  .num { text-align: right; }
+
+  select { background: var(--raised); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; }
+  .review { margin-top: 14px; line-height: 1.65; }
+  .review h1 { font-size: 20px; } .review h2 { font-size: 17px; margin: 24px 0 8px; }
+  .review code { background: var(--raised); padding: 1px 5px; border-radius: 4px; }
+  .review pre { background: var(--raised); padding: 12px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; }
+  .review table { width: auto; }
+  .empty { color: var(--ink-2); padding: 28px; text-align: center; }
+  @media (max-width: 600px) { .crit { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>⚔️ Code Duel</h1>
+  <p class="sub" id="sub"></p>
+  <div class="cards" id="cards"></div>
+
+  <div id="graded">
+    <h2>Points over time</h2>
+    <div class="panel"><div class="legend" id="legend"></div><div id="chart"></div><div id="tip"></div></div>
+
+    <h2 id="latest-title"></h2>
+    <div class="panel" id="breakdown"></div>
+
+    <h2>Week by week</h2>
+    <div class="panel"><table id="history"></table></div>
+
+    <h2>Judge's reviews</h2>
+    <div class="panel"><select id="week-pick" aria-label="Week"></select><div class="review" id="review"></div></div>
+  </div>
+  <div class="panel empty" id="ungraded" hidden>No weeks graded yet. The first grading runs Sunday 20:00 IST.</div>
+</main>
+
+<script>const D = {"players": ["namith", "shield44"], "rubric": {"ambition": {"max": 25, "description": "How hard and interesting was what they tried? A toy script scores low; a real tool, a tricky algorithm or a new domain scores high."}, "quality": {"max": 25, "description": "Readable names, sensible structure, error handling where it matters, tests for risky logic. Copy-paste walls and dead code cost points."}, "correctness": {"max": 20, "description": "Does the code look like it actually works? Obvious bugs, unhandled edge cases and broken files cost points."}, "learning": {"max": 15, "description": "Did they use a language, library or idea they had not used in earlier weeks? Check their older files and commits."}, "consistency": {"max": 15, "description": "Distinct days with real commits in the range: 1 day = 3, each extra day +2, max 15. Trivial commits (whitespace, renames, empty files) don't count."}}, "standings": [{"player": "namith", "total": 0, "wins": 0, "last": null}, {"player": "shield44", "total": 0, "wins": 0, "last": null}], "weeks": []};</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script>
+// categorical slots 1-3, dark steps, validated against #191919; colour follows the player, never their rank
+const COLORS = ["#338ced", "#e76624", "#00a888"];
+const color = p => COLORS[D.players.indexOf(p)] || "#9c9c9c"; // shortcut: 4+ players go grey, add palette slots if that ever happens
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+const weeks = D.weeks, last = weeks[weeks.length - 1];
+const MEDALS = ["🥇", "🥈", "🥉"];
+
+$("sub").textContent = last
+  ? `Graded every Sunday 20:00 IST · last graded ${last.name} · ${weeks.length} week${weeks.length > 1 ? "s" : ""} so far`
+  : "Graded every Sunday 20:00 IST";
+
+$("cards").innerHTML = D.standings.map((s, i) => {
+  const lead = i === 0 && D.standings[1] ? s.total - D.standings[1].total : 0;
+  return `<div class="card" style="--c:${color(s.player)}">
+    <div class="top"><span>${MEDALS[i] || "#" + (i + 1)}</span><span>${lead > 0 ? `leading by ${lead}` : ""}</span></div>
+    <div class="name">${esc(s.player)}</div>
+    <div class="pts">${s.total}<small>pts</small></div>
+    <div class="meta">${s.wins} week${s.wins === 1 ? "" : "s"} won · last week ${s.last ?? "-"}</div>
+  </div>`;
+}).join("");
+
+if (!weeks.length) {
+  $("graded").hidden = true;
+  $("ungraded").hidden = false;
+} else {
+  $("legend").innerHTML = D.players.map(p => `<span><i class="swatch" style="background:${color(p)}"></i>${esc(p)}</span>`).join("");
+  drawChart();
+  addEventListener("resize", drawChart);
+  drawBreakdown();
+  drawHistory();
+  $("week-pick").innerHTML = weeks.slice().reverse().map(w => `<option>${esc(w.name)}</option>`).join("");
+  $("week-pick").onchange = e => showReview(e.target.value);
+  showReview(last.name);
+}
+
+function drawChart() {
+  const el = $("chart"), W = Math.max(320, el.clientWidth), H = 300;
+  const m = { t: 14, r: 110, b: 30, l: 40 }, n = weeks.length;
+  const cum = {};
+  D.players.forEach(p => { let t = 0; cum[p] = weeks.map(w => (t += w.totals[p])); });
+  const top = Math.max(10, ...D.players.map(p => cum[p][n - 1]));
+  const stepY = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => top / s <= 5) || 10000;
+  const maxY = Math.ceil(top / stepY) * stepY;
+  const plotW = W - m.l - m.r, plotH = H - m.t - m.b;
+  const x = i => m.l + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
+  const y = v => m.t + plotH * (1 - v / maxY);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Cumulative points per player, week by week">`;
+  for (let v = 0; v <= maxY; v += stepY) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#303030" : "#474747"}"/>`;
+    s += `<text class="tick" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  const every = Math.ceil(n / Math.max(1, Math.floor(plotW / 70)));
+  weeks.forEach((w, i) => {
+    if (i % every === 0 || i === n - 1) s += `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(w.name.replace(/^\d+-/, ""))}</text>`;
+  });
+  s += `<line id="xh" y1="${m.t}" y2="${m.t + plotH}" stroke="#474747" visibility="hidden"/>`;
+  D.players.forEach(p => {
+    s += `<polyline fill="none" stroke="${color(p)}" stroke-width="2" stroke-linejoin="round" points="${cum[p].map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`;
+    cum[p].forEach((v, i) => (s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color(p)}" stroke="#191919" stroke-width="2"/>`));
+  });
+  // end labels, nudged apart so tied players don't overprint
+  const ends = D.players.map(p => ({ p, v: cum[p][n - 1], y: y(cum[p][n - 1]) })).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
+  ends.forEach(e => (s += `<text class="dlabel" x="${x(n - 1) + 10}" y="${e.y + 4}">${esc(e.p)} ${e.v}</text>`));
+  const colW = n === 1 ? plotW : plotW / (n - 1);
+  weeks.forEach((w, i) => (s += `<rect data-i="${i}" x="${x(i) - colW / 2}" y="${m.t}" width="${colW}" height="${plotH}" fill="transparent"/>`));
+  el.innerHTML = s + "</svg>";
+
+  const tip = $("tip"), xh = el.querySelector("#xh");
+  el.querySelectorAll("rect").forEach(r => {
+    r.onpointerenter = () => {
+      const i = +r.dataset.i, w = weeks[i];
+      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+      tip.innerHTML = `<b>${esc(w.name)}${w.winner ? ` · ${esc(w.winner)} won` : " · draw"}</b>` + D.players
+        .map(p => `<div><i class="swatch" style="background:${color(p)}"></i>${esc(p)}: ${cum[p][i]} pts (+${w.totals[p]})</div>`).join("");
+      tip.style.display = "block";
+      const box = el.getBoundingClientRect(), scale = box.width / W;
+      const left = el.offsetLeft + x(i) * scale + 14;
+      tip.style.left = Math.min(left, el.offsetLeft + box.width - tip.offsetWidth) + "px";
+      tip.style.top = el.offsetTop + 10 + "px";
+    };
+    r.onpointerleave = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); };
+  });
+}
+
+function drawBreakdown() {
+  $("latest-title").textContent = `Latest week: ${last.name}`;
+  $("breakdown").innerHTML = Object.entries(D.rubric).map(([c, spec]) => `
+    <div class="crit">
+      <div class="clabel" title="${esc(spec.description || "")}">${esc(c)} <span class="muted">/${spec.max}</span></div>
+      <div>${D.players.map(p => {
+        const v = last.scores[p][c];
+        return `<div class="brow" title="${esc(p)}: ${v} of ${spec.max}"><span class="bname">${esc(p)}</span>
+          <div class="track"><div class="bar" style="width:${(100 * v) / spec.max}%;background:${color(p)}"></div></div>
+          <span class="bval">${v}</span></div>`;
+      }).join("")}</div>
+    </div>`).join("");
+}
+
+function drawHistory() {
+  $("history").innerHTML =
+    `<thead><tr><th>Week</th>${D.players.map(p => `<th class="num">${esc(p)}</th>`).join("")}<th>Winner</th></tr></thead><tbody>` +
+    weeks.slice().reverse().map(w => `<tr data-week="${esc(w.name)}"><td>${esc(w.name)}</td>${D.players
+      .map(p => `<td class="num">${w.totals[p]}</td>`).join("")}<td>${w.winner ? esc(w.winner) : '<span class="muted">draw</span>'}</td></tr>`).join("") +
+    "</tbody>";
+  $("history").querySelectorAll("tbody tr").forEach(tr => (tr.onclick = () => {
+    $("week-pick").value = tr.dataset.week;
+    showReview(tr.dataset.week);
+    $("week-pick").scrollIntoView({ behavior: "smooth", block: "center" });
+  }));
+}
+
+function showReview(name) {
+  const md = (weeks.find(w => w.name === name) || {}).review;
+  if (!md) { $("review").innerHTML = '<p class="muted">No written review for this week.</p>'; return; }
+  // the review is judge output and may quote player code, so the rendered HTML is sanitised
+  $("review").innerHTML = window.marked && window.DOMPurify
+    ? DOMPurify.sanitize(marked.parse(md))
+    : `<pre>${esc(md)}</pre>`;
+}
+</script>
+</body>
+</html>

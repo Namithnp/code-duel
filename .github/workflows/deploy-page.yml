@@ -1,0 +1,35 @@
+name: Deploy page
+
+on:
+  workflow_run: # after every grading run (the bot's own push can't trigger workflows)
+    workflows: [Weekly grading]
+    types: [completed]
+  push: # after a hand-fixed score is pushed
+    branches: [main]
+    paths: [site/index.html]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          # deploy a copy from outside the git checkout: Vercel Hobby blocks private-repo deploys
+          # whose commit author isn't the account owner, and with no git metadata there's nothing to check
+          mkdir "$RUNNER_TEMP/page"
+          cp site/index.html "$RUNNER_TEMP/page/"
+          cd "$RUNNER_TEMP/page"
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"

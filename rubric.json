@@ -1,0 +1,24 @@
+{
+  "criteria": {
+    "ambition": {
+      "max": 25,
+      "description": "How hard and interesting was what they tried? A toy script scores low; a real tool, a tricky algorithm or a new domain scores high."
+    },
+    "quality": {
+      "max": 25,
+      "description": "Readable names, sensible structure, error handling where it matters, tests for risky logic. Copy-paste walls and dead code cost points."
+    },
+    "correctness": {
+      "max": 20,
+      "description": "Does the code look like it actually works? Obvious bugs, unhandled edge cases and broken files cost points."
+    },
+    "learning": {
+      "max": 15,
+      "description": "Did they use a language, library or idea they had not used in earlier weeks? Check their older files and commits."
+    },
+    "consistency": {
+      "max": 15,
+      "description": "Distinct days with real commits in the range: 1 day = 3, each extra day +2, max 15. Trivial commits (whitespace, renames, empty files) don't count."
+    }
+  }
+}
