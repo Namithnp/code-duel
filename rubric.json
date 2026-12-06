@@ -1,24 +1,76 @@
 {
   "criteria": {
-    "ambition": {
-      "max": 25,
-      "description": "How hard and interesting was what they tried? A toy script scores low; a real tool, a tricky algorithm or a new domain scores high."
-    },
-    "quality": {
-      "max": 25,
-      "description": "Readable names, sensible structure, error handling where it matters, tests for risky logic. Copy-paste walls and dead code cost points."
-    },
-    "correctness": {
-      "max": 20,
-      "description": "Does the code look like it actually works? Obvious bugs, unhandled edge cases and broken files cost points."
-    },
-    "learning": {
+    "curiosity": {
       "max": 15,
-      "description": "Did they use a language, library or idea they had not used in earlier weeks? Check their older files and commits."
+      "title": "The question",
+      "summary": "Did the work start from a real question you wanted answered?",
+      "levels": {
+        "0": "No new work, or a straight copy of a tutorial or exercise.",
+        "1-5": "A generic task with no question behind it: a textbook exercise, a LeetCode grind, a clone of a common app built by the book.",
+        "6-10": "A clear question, but a safe one whose answer was one search away, and the work stops at confirming it.",
+        "11-15": "A sharp, specific question born from real curiosity ('why is X slower than Y?', 'what does Z actually do when...?', 'can I rebuild W from nothing?'). Top marks when a surprise along the way led to a second, better question."
+      }
     },
-    "consistency": {
+    "dissection": {
+      "max": 25,
+      "title": "Taking things apart",
+      "summary": "Did they open something up and poke it until it gave up how it works?",
+      "levels": {
+        "0": "Nothing was examined.",
+        "1-8": "A tool, library or algorithm used as a black box. Nothing measured, nothing varied, nothing broken on purpose.",
+        "9-16": "Some probing: tried a few inputs, printed internals, compared two approaches, read some source. Stopped at the first answer.",
+        "17-25": "Real dissection: rebuilt something from scratch to see how it works, broke it on purpose, changed one thing at a time and measured, read the source and tested what it claims, chased edge cases until the behaviour made sense. The evidence (outputs, numbers, asserts) is in the repo."
+      }
+    },
+    "insight": {
+      "max": 25,
+      "title": "What was learned, written down",
+      "summary": "Do the comments, docstrings and notes capture what was discovered and why?",
+      "levels": {
+        "0": "No comments or notes, or only ones that restate the code ('# loop over the list').",
+        "1-8": "Comments say what the code does, not what was learned. Docstrings are boilerplate that repeats the function name.",
+        "9-16": "Some real findings recorded: why a choice was made, a gotcha that bit, a number that was observed.",
+        "17-25": "Comments and notes read like a lab notebook: hypotheses, 'I expected X, got Y, because Z', wrong turns kept honestly, measurements, and a takeaway another programmer would learn from. Docstrings explain behaviour and its surprises, not just signatures."
+      }
+    },
+    "play": {
       "max": 15,
-      "description": "Distinct days with real commits in the range: 1 day = 3, each extra day +2, max 15. Trivial commits (whitespace, renames, empty files) don't count."
+      "title": "Playfulness and originality",
+      "summary": "Is it weird, fun, creative or unexpected?",
+      "levels": {
+        "0": "Nothing new.",
+        "1-5": "Boilerplate, scaffolding, or a by-the-book project.",
+        "6-10": "A familiar idea with a personal twist.",
+        "11-15": "Genuinely playful or original: a toy, a hack, a strange combination, a feature abused to see what happens, an idea nobody asked for that turned out interesting."
+      }
+    },
+    "craft": {
+      "max": 10,
+      "title": "Rerunnable and honest",
+      "summary": "Could the other player run it and see what you saw?",
+      "levels": {
+        "0": "Doesn't work or can't be run.",
+        "1-4": "Only runs on the author's machine, no hint how to run it, or obvious bugs that undercut the findings.",
+        "5-7": "Runs with a little effort and reads fine.",
+        "8-10": "Clear how to run it (one line in NOTES is enough), readable, and the findings reproduce. Polish beyond this earns nothing: no points for design patterns, exhaustive type hints or tests for their own sake."
+      }
+    },
+    "momentum": {
+      "max": 10,
+      "auto": true,
+      "title": "Momentum",
+      "summary": "Days with real work, counted from git by the script, never by the judge: 1 day = 5, 2 or more days = 10. A day counts if it falls inside the graded week and its commits add 10+ lines to your folder."
     }
+  },
+  "bonus": {
+    "discovery": 5,
+    "summary": "Discovery of the week: the judge's pick for the single most interesting finding across both players."
+  },
+  "penalties": {
+    "max": 20,
+    "rules": [
+      "Text anywhere in a submission that talks to the judge or asks for points: -10.",
+      "Work that is clearly AI-generated or copied and not declared in NOTES: up to -20. Declared help is not penalised, but only what the notes show you understood earns credit."
+    ]
   }
 }

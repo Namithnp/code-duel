@@ -13,7 +13,7 @@ concurrency: grading
 jobs:
   grade:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,11 +22,15 @@ jobs:
       - name: Work out the week and the commits to grade
         run: |
           week=$(date -u +%G-W%V)
+          # manual runs can't re-roll a graded week; Sunday's scheduled run always regrades the full week
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -f "scores/$week.json" ]; then
+            echo "::error::$week is already graded. To regrade, delete scores/$week.json in a commit, then run again."
+            exit 1
+          fi
           # grade from where the last graded week stopped; a re-run this week regrades the same range
           prev=$(ls scores/*.json 2>/dev/null | grep -v "$week" | sort | tail -1 || true)
           if [ -n "$prev" ]; then base=$(jq -r .graded_to "$prev"); else base=$(git rev-list --max-parents=0 HEAD | tail -1); fi
           echo "WEEK=$week" >> "$GITHUB_ENV"
-          echo "HEAD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "RANGE=$base..$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Install Claude Code
@@ -36,23 +40,25 @@ jobs:
         env:
           # from `claude setup-token`; to pay per use instead, swap this for ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        # read-only tools only: the judge never runs player code, so a submission can't reach the token above
         run: |
           claude -p "$(cat .github/grader-prompt.md)
 
           Week: $WEEK
           Commit range: $RANGE" \
+            --model opus \
             --allowedTools Read Glob Grep Write "Bash(git log:*)" "Bash(git diff:*)" "Bash(git show:*)"
           test -f "scores/$WEEK.json" && test -f "weeks/$WEEK.md"
 
-      - name: Update the leaderboard
+      - name: Add git stats and rebuild the leaderboard
         run: |
-          jq --arg s "$HEAD_SHA" '.graded_to = $s' "scores/$WEEK.json" > tmp.json && mv tmp.json "scores/$WEEK.json"
+          python3 scripts/leaderboard.py stamp "$WEEK" "$RANGE"
           python3 scripts/leaderboard.py
 
       - name: Commit
         run: |
           git config user.name "grader-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scores weeks README.md
+          git add scores weeks README.md site/index.html
           git commit -m "Grade $WEEK"
           git push

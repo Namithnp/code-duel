@@ -7,209 +7,430 @@
 <style>
   :root {
     color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919; --raised: #232323; --border: rgba(255,255,255,0.10);
-    --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --page: #0b0b0b; --surface: #191919; --raised: #232323; --empty: #262626; --border: rgba(255,255,255,0.10);
+    --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747; --gold: #e0b341;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
-  h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
-  h2 { font-size: 17px; margin: 44px 0 12px; }
-  .sub, .muted { color: var(--ink-2); }
-  .sub { margin: 4px 0 0; }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; position: relative; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 96px; }
+  a { color: inherit; text-decoration-color: var(--axis); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--ink); }
+  h1 { font-size: 32px; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 18px; margin: 52px 0 4px; }
+  .lede { color: var(--ink-2); margin: 0 0 14px; font-size: 14px; }
+  .muted { color: var(--ink-2); }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+  .pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--ink-2); }
+  .pill b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; flex-wrap: wrap; }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 28px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; position: relative; overflow: hidden; }
+  /* head-to-head cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; position: relative; overflow: hidden; }
   .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
   .card .top { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 13px; }
-  .card .name { font-size: 20px; font-weight: 600; margin-top: 6px; }
-  .card .pts { font-size: 46px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
-  .card .pts small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
-  .card .meta { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+  .card .name { font-size: 21px; font-weight: 650; margin-top: 4px; }
+  .card .pts { font-size: 52px; font-weight: 750; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .card .pts small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 6px; letter-spacing: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--grid); }
+  .kpis b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .kpis span { color: var(--ink-2); font-size: 12px; }
 
-  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   svg text { font: 12px system-ui, sans-serif; }
   .tick { fill: var(--ink-2); }
   .dlabel { fill: var(--ink); font-weight: 600; }
-  #tip { position: absolute; pointer-events: none; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  #tip { position: fixed; pointer-events: none; z-index: 10; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: none; max-width: 320px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
   #tip b { display: block; margin-bottom: 2px; }
+  details { margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+  summary { cursor: pointer; }
 
-  .crit { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+
+  /* toggles */
+  .seg { display: inline-flex; background: var(--raised); border-radius: 8px; padding: 3px; margin-bottom: 12px; }
+  .seg button { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+  .seg button:focus-visible, select:focus-visible { outline: 2px solid #338ced; outline-offset: 2px; }
+
+  /* criterion bars */
+  .crit { display: grid; grid-template-columns: 210px 1fr; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--grid); }
   .crit:last-child { border-bottom: 0; }
-  .clabel { font-weight: 600; cursor: help; }
-  .brow { display: grid; grid-template-columns: 90px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; }
+  .clabel b { display: block; }
+  .clabel span { color: var(--ink-2); font-size: 12px; line-height: 1.35; display: block; }
+  .brow { display: grid; grid-template-columns: 90px 1fr 56px; align-items: center; gap: 10px; font-size: 13px; }
   .brow + .brow { margin-top: 6px; }
-  .bname { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+  .bname { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .track { height: 8px; background: var(--raised); border-radius: 4px; }
   .bar { height: 8px; border-radius: 4px; }
   .bval { text-align: right; font-variant-numeric: tabular-nums; }
+  .bval small { color: var(--ink-2); }
+  @media (max-width: 600px) { .crit { grid-template-columns: 1fr; } }
+
+  /* activity */
+  .heat h3, .langs h3 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; }
+  .heat + .heat { margin-top: 18px; }
+  .heatmeta { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { background: var(--raised); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--ink-2); }
+  .chip b { color: var(--ink); font-weight: 600; }
+
+  /* insight wall + experiments */
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .quote { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--c); border-radius: 10px; padding: 14px 16px; }
+  .quote.discovery { border-left-color: var(--gold); background: linear-gradient(180deg, rgba(224,179,65,0.08), var(--surface) 60%); }
+  .quote p { margin: 0 0 10px; }
+  .quote .meta { font-size: 12px; color: var(--ink-2); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+  .exp { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .exp h4 { margin: 0 0 6px; font-size: 15px; }
+  .exp dl { margin: 0; font-size: 13px; }
+  .exp dt { color: var(--ink-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 6px; }
+  .exp dd { margin: 0; }
 
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
   th { color: var(--ink-2); font-weight: 500; font-size: 13px; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover { background: var(--raised); }
   .num { text-align: right; }
 
   select { background: var(--raised); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; }
   .review { margin-top: 14px; line-height: 1.65; }
-  .review h1 { font-size: 20px; } .review h2 { font-size: 17px; margin: 24px 0 8px; }
+  .review h1 { font-size: 20px; } .review h2 { font-size: 17px; margin: 26px 0 8px; }
   .review code { background: var(--raised); padding: 1px 5px; border-radius: 4px; }
   .review pre { background: var(--raised); padding: 12px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; }
+  .review blockquote { margin: 0; padding: 4px 14px; border-left: 3px solid var(--axis); color: var(--ink-2); }
   .review table { width: auto; }
+  .rules li { margin: 4px 0; }
   .empty { color: var(--ink-2); padding: 28px; text-align: center; }
-  @media (max-width: 600px) { .crit { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>⚔️ Code Duel</h1>
-  <p class="sub" id="sub"></p>
+  <div class="header">
+    <div>
+      <h1>⚔️ Code Duel</h1>
+      <p class="lede" id="sub" style="margin:4px 0 0"></p>
+    </div>
+    <div class="pill" id="countdown"></div>
+  </div>
   <div class="cards" id="cards"></div>
 
   <div id="graded">
     <h2>Points over time</h2>
-    <div class="panel"><div class="legend" id="legend"></div><div id="chart"></div><div id="tip"></div></div>
-
-    <h2 id="latest-title"></h2>
-    <div class="panel" id="breakdown"></div>
+    <p class="lede">Running points total after each graded week. Weeks won decide the ranking; points break ties. Hover for the week's numbers.</p>
+    <div class="panel"><div class="legend" id="legend-cum"></div><div id="chart-cum"></div></div>
 
     <h2>Week by week</h2>
-    <div class="panel"><table id="history"></table></div>
+    <p class="lede">Each week's total out of 100, plus the discovery bonus and minus any penalty.</p>
+    <div class="panel">
+      <div class="legend" id="legend-weeks"></div><div id="chart-weeks"></div>
+      <details><summary>Show as a table</summary><table id="history"></table></details>
+    </div>
+
+    <h2>Skill profile</h2>
+    <p class="lede">Where each of you earns points. Hover a criterion name for what it rewards.</p>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="Profile period">
+        <button type="button" data-mode="latest" aria-pressed="true">Latest week</button>
+        <button type="button" data-mode="avg" aria-pressed="false">All-time average</button>
+      </div>
+      <div id="profile"></div>
+    </div>
+
+    <h2>Activity</h2>
+    <p class="lede" id="activity-lede"></p>
+    <div class="two">
+      <div class="panel" id="heatmaps"></div>
+      <div class="panel langs" id="langs"></div>
+    </div>
+
+    <h2>Insight wall</h2>
+    <p class="lede">The best line each of you wrote in the last four weeks, as picked by the judge. Gold is the discovery of the week.</p>
+    <div class="wall" id="insights"></div>
+
+    <h2>Experiments</h2>
+    <p class="lede">Every experiment the judge found, newest first.</p>
+    <div class="seg" role="group" aria-label="Filter experiments" id="exp-filter"></div>
+    <div class="wall" id="experiments"></div>
 
     <h2>Judge's reviews</h2>
     <div class="panel"><select id="week-pick" aria-label="Week"></select><div class="review" id="review"></div></div>
   </div>
   <div class="panel empty" id="ungraded" hidden>No weeks graded yet. The first grading runs Sunday 20:00 IST.</div>
-</main>
 
-<script>const D = {"players": ["namith", "shield44"], "rubric": {"ambition": {"max": 25, "description": "How hard and interesting was what they tried? A toy script scores low; a real tool, a tricky algorithm or a new domain scores high."}, "quality": {"max": 25, "description": "Readable names, sensible structure, error handling where it matters, tests for risky logic. Copy-paste walls and dead code cost points."}, "correctness": {"max": 20, "description": "Does the code look like it actually works? Obvious bugs, unhandled edge cases and broken files cost points."}, "learning": {"max": 15, "description": "Did they use a language, library or idea they had not used in earlier weeks? Check their older files and commits."}, "consistency": {"max": 15, "description": "Distinct days with real commits in the range: 1 day = 3, each extra day +2, max 15. Trivial commits (whitespace, renames, empty files) don't count."}}, "standings": [{"player": "namith", "total": 0, "wins": 0, "last": null}, {"player": "shield44", "total": 0, "wins": 0, "last": null}], "weeks": []};</script>
+  <h2>How scoring works</h2>
+  <p class="lede">The judge rewards code that asks a real question, takes something apart and writes down what it learned. Polish for its own sake earns nothing.</p>
+  <div class="panel"><ul class="rules" id="rules"></ul></div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>const D = {"players": ["namith", "shield44"], "rubric": {"criteria": {"curiosity": {"max": 15, "title": "The question", "summary": "Did the work start from a real question you wanted answered?", "levels": {"0": "No new work, or a straight copy of a tutorial or exercise.", "1-5": "A generic task with no question behind it: a textbook exercise, a LeetCode grind, a clone of a common app built by the book.", "6-10": "A clear question, but a safe one whose answer was one search away, and the work stops at confirming it.", "11-15": "A sharp, specific question born from real curiosity ('why is X slower than Y?', 'what does Z actually do when...?', 'can I rebuild W from nothing?'). Top marks when a surprise along the way led to a second, better question."}}, "dissection": {"max": 25, "title": "Taking things apart", "summary": "Did they open something up and poke it until it gave up how it works?", "levels": {"0": "Nothing was examined.", "1-8": "A tool, library or algorithm used as a black box. Nothing measured, nothing varied, nothing broken on purpose.", "9-16": "Some probing: tried a few inputs, printed internals, compared two approaches, read some source. Stopped at the first answer.", "17-25": "Real dissection: rebuilt something from scratch to see how it works, broke it on purpose, changed one thing at a time and measured, read the source and tested what it claims, chased edge cases until the behaviour made sense. The evidence (outputs, numbers, asserts) is in the repo."}}, "insight": {"max": 25, "title": "What was learned, written down", "summary": "Do the comments, docstrings and notes capture what was discovered and why?", "levels": {"0": "No comments or notes, or only ones that restate the code ('# loop over the list').", "1-8": "Comments say what the code does, not what was learned. Docstrings are boilerplate that repeats the function name.", "9-16": "Some real findings recorded: why a choice was made, a gotcha that bit, a number that was observed.", "17-25": "Comments and notes read like a lab notebook: hypotheses, 'I expected X, got Y, because Z', wrong turns kept honestly, measurements, and a takeaway another programmer would learn from. Docstrings explain behaviour and its surprises, not just signatures."}}, "play": {"max": 15, "title": "Playfulness and originality", "summary": "Is it weird, fun, creative or unexpected?", "levels": {"0": "Nothing new.", "1-5": "Boilerplate, scaffolding, or a by-the-book project.", "6-10": "A familiar idea with a personal twist.", "11-15": "Genuinely playful or original: a toy, a hack, a strange combination, a feature abused to see what happens, an idea nobody asked for that turned out interesting."}}, "craft": {"max": 10, "title": "Rerunnable and honest", "summary": "Could the other player run it and see what you saw?", "levels": {"0": "Doesn't work or can't be run.", "1-4": "Only runs on the author's machine, no hint how to run it, or obvious bugs that undercut the findings.", "5-7": "Runs with a little effort and reads fine.", "8-10": "Clear how to run it (one line in NOTES is enough), readable, and the findings reproduce. Polish beyond this earns nothing: no points for design patterns, exhaustive type hints or tests for their own sake."}}, "momentum": {"max": 10, "auto": true, "title": "Momentum", "summary": "Days with real work, counted from git by the script, never by the judge: 1 day = 5, 2 or more days = 10. A day counts if it falls inside the graded week and its commits add 10+ lines to your folder."}}, "bonus": {"discovery": 5, "summary": "Discovery of the week: the judge's pick for the single most interesting finding across both players."}, "penalties": {"max": 20, "rules": ["Text anywhere in a submission that talks to the judge or asks for points: -10.", "Work that is clearly AI-generated or copied and not declared in NOTES: up to -20. Declared help is not penalised, but only what the notes show you understood earns credit."]}}, "standings": [{"player": "namith", "total": 0, "wins": 0, "last": null, "avg": 0, "best": null, "streak": 0, "discoveries": 0, "commits": 0, "lines": 0, "active_days": 0, "experiments": 0, "days": {}, "languages": [], "topics": [], "profile": {"curiosity": 0, "dissection": 0, "insight": 0, "play": 0, "craft": 0, "momentum": 0}}, {"player": "shield44", "total": 0, "wins": 0, "last": null, "avg": 0, "best": null, "streak": 0, "discoveries": 0, "commits": 0, "lines": 0, "active_days": 0, "experiments": 0, "days": {}, "languages": [], "topics": [], "profile": {"curiosity": 0, "dissection": 0, "insight": 0, "play": 0, "craft": 0, "momentum": 0}}], "weeks": [], "repo": "https://github.com/Namithnp/code-duel", "min_day_lines": 10};</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <script>
 // categorical slots 1-3, dark steps, validated against #191919; colour follows the player, never their rank
 const COLORS = ["#338ced", "#e76624", "#00a888"];
 const color = p => COLORS[D.players.indexOf(p)] || "#9c9c9c"; // shortcut: 4+ players go grey, add palette slots if that ever happens
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = id => document.getElementById(id);
-const weeks = D.weeks, last = weeks[weeks.length - 1];
+const fmt = n => Number(n).toLocaleString("en-IN");
+const dot = p => `<i class="swatch" style="background:${color(p)}"></i>`;
+const weeks = D.weeks, last = weeks[weeks.length - 1], crit = D.rubric.criteria;
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-$("sub").textContent = last
-  ? `Graded every Sunday 20:00 IST · last graded ${last.name} · ${weeks.length} week${weeks.length > 1 ? "s" : ""} so far`
-  : "Graded every Sunday 20:00 IST";
+// a judge-written path like players/x/file.py:12 becomes a GitHub link
+function link(path, label) {
+  if (!path) return esc(label || "");
+  if (!D.repo) return esc(label || path);
+  const m = path.match(/^(.*?)(?::(\d+))?$/);
+  const url = `${D.repo}/blob/main/${encodeURI(m[1])}${m[2] ? "#L" + m[2] : ""}`;
+  return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label || path)}</a>`;
+}
 
+// one shared tooltip for every chart
+const tip = $("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = e.clientY + 14 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+function hover(el, html) { el.onpointermove = e => showTip(e, html()); el.onpointerleave = hideTip; }
+
+// ---------- header ----------
+$("sub").textContent = last
+  ? `${D.players.join(" vs ")} · ${weeks.length} week${weeks.length > 1 ? "s" : ""} graded · last: ${last.name}`
+  : `${D.players.join(" vs ")} · graded every Sunday 20:00 IST`;
+
+function tick() {
+  const now = new Date(), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 14, 30));
+  next.setUTCDate(next.getUTCDate() + ((7 - next.getUTCDay()) % 7)); // Sunday 14:30 UTC = 20:00 IST
+  if (next <= now) next.setUTCDate(next.getUTCDate() + 7);
+  const m = Math.floor((next - now) / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  $("countdown").innerHTML = `Next grading in <b>${d ? d + "d " : ""}${h}h ${m % 60}m</b>`;
+}
+tick(); setInterval(tick, 30000);
+
+// ---------- cards ----------
 $("cards").innerHTML = D.standings.map((s, i) => {
-  const lead = i === 0 && D.standings[1] ? s.total - D.standings[1].total : 0;
+  const next = D.standings[1], kpi = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  let lead = "";
+  if (i === 0 && next && weeks.length) {
+    const dw = s.wins - next.wins, dp = s.total - next.total;
+    lead = dw > 0 ? `leading by ${dw} week${dw > 1 ? "s" : ""}` : dp > 0 ? `level on weeks, +${dp} pts` : "dead level";
+  }
   return `<div class="card" style="--c:${color(s.player)}">
-    <div class="top"><span>${MEDALS[i] || "#" + (i + 1)}</span><span>${lead > 0 ? `leading by ${lead}` : ""}</span></div>
+    <div class="top"><span>${MEDALS[i] || "#" + (i + 1)}</span><span>${lead}</span></div>
     <div class="name">${esc(s.player)}</div>
-    <div class="pts">${s.total}<small>pts</small></div>
-    <div class="meta">${s.wins} week${s.wins === 1 ? "" : "s"} won · last week ${s.last ?? "-"}</div>
+    <div class="pts">${s.wins}<small>week${s.wins === 1 ? "" : "s"} won</small></div>
+    <div class="kpis">
+      ${kpi(fmt(s.total), "points")}${kpi(s.avg, "avg / week")}${kpi(s.streak, "win streak")}${kpi(s.best ? s.best.points : "-", "best week")}
+      ${kpi(s.discoveries, "discoveries")}${kpi(s.experiments, "experiments")}${kpi(s.active_days, "active days")}${kpi(fmt(s.lines), "lines added")}
+    </div>
   </div>`;
 }).join("");
+
+// ---------- scoring rules (always shown) ----------
+$("rules").innerHTML = Object.values(crit).map(c => `<li><b>${esc(c.title)}</b> <span class="muted">(${c.max})</span>: ${esc(c.summary)}</li>`).join("")
+  + `<li><b>🔬 Discovery bonus</b> <span class="muted">(+${D.rubric.bonus.discovery})</span>: ${esc(D.rubric.bonus.summary)}</li>`
+  + D.rubric.penalties.rules.map(r => `<li><b>Penalty</b>: ${esc(r)}</li>`).join("");
 
 if (!weeks.length) {
   $("graded").hidden = true;
   $("ungraded").hidden = false;
 } else {
-  $("legend").innerHTML = D.players.map(p => `<span><i class="swatch" style="background:${color(p)}"></i>${esc(p)}</span>`).join("");
-  drawChart();
-  addEventListener("resize", drawChart);
-  drawBreakdown();
+  const legend = D.players.map(p => `<span>${dot(p)}${esc(p)}</span>`).join("");
+  $("legend-cum").innerHTML = $("legend-weeks").innerHTML = legend;
+  drawCharts();
+  addEventListener("resize", drawCharts);
+  document.querySelectorAll(".seg [data-mode]").forEach(b => (b.onclick = () => {
+    document.querySelectorAll(".seg [data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawProfile(b.dataset.mode);
+  }));
+  drawProfile("latest");
   drawHistory();
+  drawActivity();
+  drawInsights();
+  drawExperimentFilter();
   $("week-pick").innerHTML = weeks.slice().reverse().map(w => `<option>${esc(w.name)}</option>`).join("");
   $("week-pick").onchange = e => showReview(e.target.value);
   showReview(last.name);
 }
 
-function drawChart() {
-  const el = $("chart"), W = Math.max(320, el.clientWidth), H = 300;
-  const m = { t: 14, r: 110, b: 30, l: 40 }, n = weeks.length;
+function drawCharts() { drawCumulative(); drawWeekly(); }
+
+function niceMax(v, steps = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) {
+  const step = steps.find(s => v / s <= 5) || 10000;
+  return { max: Math.ceil(v / step) * step || step, step };
+}
+function shortWeek(name) { return name.replace(/^\d+-/, ""); }
+
+function drawCumulative() {
+  const el = $("chart-cum"), W = Math.max(320, el.clientWidth), H = 300, n = weeks.length;
+  const m = { t: 14, r: 120, b: 30, l: 44 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
   const cum = {};
   D.players.forEach(p => { let t = 0; cum[p] = weeks.map(w => (t += w.totals[p])); });
-  const top = Math.max(10, ...D.players.map(p => cum[p][n - 1]));
-  const stepY = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => top / s <= 5) || 10000;
-  const maxY = Math.ceil(top / stepY) * stepY;
-  const plotW = W - m.l - m.r, plotH = H - m.t - m.b;
-  const x = i => m.l + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
-  const y = v => m.t + plotH * (1 - v / maxY);
-
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Cumulative points per player, week by week">`;
-  for (let v = 0; v <= maxY; v += stepY) {
-    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#303030" : "#474747"}"/>`;
-    s += `<text class="tick" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-  }
-  const every = Math.ceil(n / Math.max(1, Math.floor(plotW / 70)));
-  weeks.forEach((w, i) => {
-    if (i % every === 0 || i === n - 1) s += `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(w.name.replace(/^\d+-/, ""))}</text>`;
-  });
-  s += `<line id="xh" y1="${m.t}" y2="${m.t + plotH}" stroke="#474747" visibility="hidden"/>`;
+  const { max, step } = niceMax(Math.max(10, ...D.players.map(p => cum[p][n - 1])));
+  const x = i => m.l + (n === 1 ? pw / 2 : (i * pw) / (n - 1)), y = v => m.t + ph * (1 - v / max);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Running points total per player">`;
+  for (let v = 0; v <= max; v += step)
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#303030" : "#474747"}"/><text class="tick" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const every = Math.ceil(n / Math.max(1, Math.floor(pw / 64)));
+  weeks.forEach((w, i) => { if (i % every === 0 || i === n - 1) s += `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(shortWeek(w.name))}</text>`; });
+  s += `<line id="xh" y1="${m.t}" y2="${m.t + ph}" stroke="#474747" visibility="hidden"/>`;
   D.players.forEach(p => {
     s += `<polyline fill="none" stroke="${color(p)}" stroke-width="2" stroke-linejoin="round" points="${cum[p].map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`;
     cum[p].forEach((v, i) => (s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color(p)}" stroke="#191919" stroke-width="2"/>`));
   });
-  // end labels, nudged apart so tied players don't overprint
   const ends = D.players.map(p => ({ p, v: cum[p][n - 1], y: y(cum[p][n - 1]) })).sort((a, b) => a.y - b.y);
-  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; }); // keep tied labels apart
   ends.forEach(e => (s += `<text class="dlabel" x="${x(n - 1) + 10}" y="${e.y + 4}">${esc(e.p)} ${e.v}</text>`));
-  const colW = n === 1 ? plotW : plotW / (n - 1);
-  weeks.forEach((w, i) => (s += `<rect data-i="${i}" x="${x(i) - colW / 2}" y="${m.t}" width="${colW}" height="${plotH}" fill="transparent"/>`));
+  const cw = n === 1 ? pw : pw / (n - 1);
+  weeks.forEach((w, i) => (s += `<rect data-i="${i}" x="${x(i) - cw / 2}" y="${m.t}" width="${cw}" height="${ph}" fill="transparent"/>`));
   el.innerHTML = s + "</svg>";
-
-  const tip = $("tip"), xh = el.querySelector("#xh");
+  const xh = el.querySelector("#xh");
   el.querySelectorAll("rect").forEach(r => {
-    r.onpointerenter = () => {
-      const i = +r.dataset.i, w = weeks[i];
+    const i = +r.dataset.i, w = weeks[i];
+    r.onpointermove = e => {
       xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
-      tip.innerHTML = `<b>${esc(w.name)}${w.winner ? ` · ${esc(w.winner)} won` : " · draw"}</b>` + D.players
-        .map(p => `<div><i class="swatch" style="background:${color(p)}"></i>${esc(p)}: ${cum[p][i]} pts (+${w.totals[p]})</div>`).join("");
-      tip.style.display = "block";
-      const box = el.getBoundingClientRect(), scale = box.width / W;
-      const left = el.offsetLeft + x(i) * scale + 14;
-      tip.style.left = Math.min(left, el.offsetLeft + box.width - tip.offsetWidth) + "px";
-      tip.style.top = el.offsetTop + 10 + "px";
+      showTip(e, `<b>${esc(w.name)} · ${w.winner ? esc(w.winner) + " won" : "draw"}</b>` +
+        D.players.map(p => `<div>${dot(p)}${esc(p)}: ${cum[p][i]} total (+${w.totals[p]})</div>`).join(""));
     };
-    r.onpointerleave = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); };
+    r.onpointerleave = () => { hideTip(); xh.setAttribute("visibility", "hidden"); };
   });
 }
 
-function drawBreakdown() {
-  $("latest-title").textContent = `Latest week: ${last.name}`;
-  $("breakdown").innerHTML = Object.entries(D.rubric).map(([c, spec]) => `
+function drawWeekly() {
+  const el = $("chart-weeks"), W = Math.max(320, el.clientWidth), H = 240;
+  const shown = weeks.slice(-16), n = shown.length, k = D.players.length;
+  const m = { t: 12, r: 8, b: 30, l: 44 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const { max, step } = niceMax(Math.max(100, ...shown.flatMap(w => D.players.map(p => w.totals[p]))), [25, 50]);
+  const band = pw / n, bw = Math.min(28, (band * 0.7 - 2 * (k - 1)) / k), y = v => m.t + ph * (1 - v / max);
+  const topRounded = (x, yy, w, h) => {
+    if (h <= 0) return "";
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${yy + h}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + w - r}Q${x + w},${yy} ${x + w},${yy + r}V${yy + h}Z`;
+  };
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Weekly totals per player">`;
+  for (let v = 0; v <= max; v += step)
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#303030" : "#474747"}"/><text class="tick" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  shown.forEach((w, i) => {
+    const gx = m.l + i * band + (band - (k * bw + 2 * (k - 1))) / 2;
+    D.players.forEach((p, j) => {
+      const v = w.totals[p];
+      s += `<path d="${topRounded(gx + j * (bw + 2), y(v), bw, y(0) - y(v))}" fill="${color(p)}"/>`;
+    });
+    if (w.winner) s += `<text x="${m.l + i * band + band / 2}" y="${y(Math.max(...D.players.map(p => w.totals[p]))) - 6}" text-anchor="middle" fill="#e0b341" font-size="11">★</text>`;
+    s += `<text class="tick" x="${m.l + i * band + band / 2}" y="${H - 8}" text-anchor="middle">${esc(shortWeek(w.name))}</text>`;
+    s += `<rect data-i="${i}" x="${m.l + i * band}" y="${m.t}" width="${band}" height="${ph}" fill="transparent"/>`;
+  });
+  el.innerHTML = s + "</svg>";
+  el.querySelectorAll("rect").forEach(r => {
+    const w = shown[+r.dataset.i];
+    hover(r, () => `<b>${esc(w.name)} · ${w.winner ? "★ " + esc(w.winner) : "draw"}</b>` + D.players.map(p => {
+      const extra = (w.bonus[p] ? ` incl. +${w.bonus[p]} discovery` : "") + (w.penalty[p].points ? ` incl. -${w.penalty[p].points} penalty` : "");
+      return `<div>${dot(p)}${esc(p)}: ${w.totals[p]}${extra}</div>`;
+    }).join(""));
+  });
+}
+
+function drawHistory() {
+  $("history").innerHTML = `<thead><tr><th>Week</th>${D.players.map(p => `<th class="num">${esc(p)}</th>`).join("")}<th>Winner</th></tr></thead><tbody>` +
+    weeks.slice().reverse().map(w => `<tr><td>${esc(w.name)}</td>${D.players.map(p => `<td class="num">${w.totals[p]}</td>`).join("")}<td>${w.winner ? esc(w.winner) : "draw"}</td></tr>`).join("") +
+    "</tbody>";
+}
+
+function drawProfile(mode) {
+  const vals = mode === "latest"
+    ? Object.fromEntries(D.players.map(p => [p, last.scores[p]]))
+    : Object.fromEntries(D.standings.map(s => [s.player, s.profile]));
+  $("profile").innerHTML = Object.entries(crit).map(([c, spec]) => `
     <div class="crit">
-      <div class="clabel" title="${esc(spec.description || "")}">${esc(c)} <span class="muted">/${spec.max}</span></div>
+      <div class="clabel"><b>${esc(spec.title)} <span class="muted" style="display:inline;font-size:13px">/${spec.max}</span></b><span>${esc(spec.summary)}</span></div>
       <div>${D.players.map(p => {
-        const v = last.scores[p][c];
-        return `<div class="brow" title="${esc(p)}: ${v} of ${spec.max}"><span class="bname">${esc(p)}</span>
+        const v = vals[p][c];
+        return `<div class="brow"><span class="bname">${esc(p)}</span>
           <div class="track"><div class="bar" style="width:${(100 * v) / spec.max}%;background:${color(p)}"></div></div>
-          <span class="bval">${v}</span></div>`;
+          <span class="bval">${v}<small>/${spec.max}</small></span></div>`;
       }).join("")}</div>
     </div>`).join("");
 }
 
-function drawHistory() {
-  $("history").innerHTML =
-    `<thead><tr><th>Week</th>${D.players.map(p => `<th class="num">${esc(p)}</th>`).join("")}<th>Winner</th></tr></thead><tbody>` +
-    weeks.slice().reverse().map(w => `<tr data-week="${esc(w.name)}"><td>${esc(w.name)}</td>${D.players
-      .map(p => `<td class="num">${w.totals[p]}</td>`).join("")}<td>${w.winner ? esc(w.winner) : '<span class="muted">draw</span>'}</td></tr>`).join("") +
-    "</tbody>";
-  $("history").querySelectorAll("tbody tr").forEach(tr => (tr.onclick = () => {
-    $("week-pick").value = tr.dataset.week;
-    showReview(tr.dataset.week);
-    $("week-pick").scrollIntoView({ behavior: "smooth", block: "center" });
+function drawActivity() {
+  $("activity-lede").textContent = `Days with commits over the last 12 weeks. Brighter means more lines; a day counts toward momentum at ${D.min_day_lines}+ lines.`;
+  const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7 * 11); // Monday, 12 weeks back
+  const C = 14, G = 3, L = 30, W = L + 12 * (C + G), H = 7 * (C + G);
+  const level = v => (!v ? 0 : v < D.min_day_lines ? 0.3 : v < 50 ? 0.55 : v < 200 ? 0.8 : 1);
+  $("heatmaps").innerHTML = D.standings.map(s => {
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W * 1.6}px" role="img" aria-label="${esc(s.player)} commit days">`;
+    ["Mon", "", "Wed", "", "Fri", "", ""].forEach((t, r) => t && (svg += `<text class="tick" x="0" y="${r * (C + G) + C - 4}" font-size="8">${t}</text>`));
+    for (let i = 0; i < 84; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      if (d > today) break;
+      const v = s.days[key(d)] || 0, a = level(v);
+      svg += `<rect data-d="${key(d)}" data-v="${v}" x="${L + Math.floor(i / 7) * (C + G)}" y="${(i % 7) * (C + G)}" width="${C}" height="${C}" rx="3" fill="${a ? color(s.player) : "#262626"}" fill-opacity="${a || 1}"/>`;
+    }
+    return `<div class="heat"><h3>${dot(s.player)}${esc(s.player)}</h3>${svg}</svg>
+      <div class="heatmeta">${fmt(s.commits)} commits · ${fmt(s.lines)} lines · ${s.active_days} active days</div></div>`;
+  }).join("");
+  $("heatmaps").querySelectorAll("rect").forEach(r => hover(r, () => `<b>${r.dataset.d}</b>${fmt(r.dataset.v)} lines added`));
+
+  $("langs").innerHTML = "<h3>Languages and topics</h3>" + D.standings.map(s => {
+    const top = s.languages.slice(0, 6), mx = top.length ? top[0][1] : 1;
+    const rows = top.map(([lang, n]) => `<div class="brow"><span class="bname">${esc(lang)}</span>
+      <div class="track"><div class="bar" style="width:${(100 * n) / mx}%;background:${color(s.player)}"></div></div><span class="bval">${fmt(n)}</span></div>`).join("");
+    const chips = s.topics.slice(0, 12).map(([t, c]) => `<span class="chip">${esc(t)}${c > 1 ? ` <b>×${c}</b>` : ""}</span>`).join("");
+    return `<div style="margin-bottom:18px"><div class="legend" style="margin-bottom:6px"><span>${dot(s.player)}${esc(s.player)} · lines by language</span></div>
+      ${rows || '<div class="muted" style="font-size:13px">No code yet.</div>'}<div class="chips">${chips}</div></div>`;
+  }).join("");
+}
+
+function drawInsights() {
+  const cards = [];
+  weeks.slice().reverse().slice(0, 4).forEach(w => {
+    if (w.discovery) cards.push(`<div class="quote discovery" style="--c:${color(w.discovery.player)}"><span class="tag">🔬 Discovery of the week</span>
+      <p>${esc(w.discovery.text)}</p><div class="meta">${dot(w.discovery.player)}${esc(w.discovery.player)} · ${esc(w.name)}</div></div>`);
+    D.players.forEach(p => {
+      const q = w.insight[p];
+      if (q) cards.push(`<div class="quote" style="--c:${color(p)}"><p>“${esc(q.text)}”</p>
+        <div class="meta">${dot(p)}${esc(p)} · ${esc(w.name)}${q.where ? " · " + link(q.where) : ""}</div></div>`);
+    });
+  });
+  $("insights").innerHTML = cards.join("") || '<div class="panel empty">No insights quoted yet.</div>';
+}
+
+function drawExperimentFilter() {
+  const opts = ["all", ...D.players];
+  $("exp-filter").innerHTML = opts.map((o, i) => `<button type="button" data-p="${esc(o)}" aria-pressed="${i === 0}">${o === "all" ? "Both" : esc(o)}</button>`).join("");
+  $("exp-filter").querySelectorAll("button").forEach(b => (b.onclick = () => {
+    $("exp-filter").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawExperiments(b.dataset.p);
   }));
+  drawExperiments("all");
+}
+
+function drawExperiments(who) {
+  const items = [];
+  weeks.slice().reverse().forEach(w => D.players.forEach(p => {
+    if (who !== "all" && who !== p) return;
+    w.experiments[p].forEach(e => items.push(`<div class="exp" style="border-top:3px solid ${color(p)}">
+      <h4>${link(e.path, e.title || e.path || "Untitled")}</h4>
+      <div class="meta muted" style="font-size:12px">${esc(p)} · ${esc(w.name)}</div>
+      <dl>${e.question ? `<dt>Question</dt><dd>${esc(e.question)}</dd>` : ""}${e.finding ? `<dt>Finding</dt><dd>${esc(e.finding)}</dd>` : ""}</dl></div>`));
+  }));
+  $("experiments").innerHTML = items.join("") || '<div class="panel empty">No experiments yet.</div>';
 }
 
 function showReview(name) {
   const md = (weeks.find(w => w.name === name) || {}).review;
   if (!md) { $("review").innerHTML = '<p class="muted">No written review for this week.</p>'; return; }
   // the review is judge output and may quote player code, so the rendered HTML is sanitised
-  $("review").innerHTML = window.marked && window.DOMPurify
-    ? DOMPurify.sanitize(marked.parse(md))
-    : `<pre>${esc(md)}</pre>`;
+  $("review").innerHTML = window.marked && window.DOMPurify ? DOMPurify.sanitize(marked.parse(md)) : `<pre>${esc(md)}</pre>`;
 }
 </script>
 </body>
