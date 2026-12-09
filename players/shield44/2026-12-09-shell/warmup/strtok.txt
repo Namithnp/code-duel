@@ -1,0 +1,3 @@
+char *strtok(char *str, const char *delim);
+
+split string into small tokens like syntax analyzer does

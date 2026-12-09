@@ -1,0 +1,117 @@
+ctrl+d EOF signal
+================================================================================
+C STANDARD LIBRARY: fgets() - COMPLETE REFERENCE GUIDE
+================================================================================
+
+1. OVERVIEW
+--------------------------------------------------------------------------------
+In C, fgets() reads a line of text from a specified input stream and stores it
+safely into a string buffer.
+
+Header File:
+    #include <stdio.h>
+
+Function Prototype:
+    char *fgets(char *str, int n, FILE *stream);
+
+
+2. ARGUMENTS BREAKDOWN
+--------------------------------------------------------------------------------
+[1] str (Data Type: char *)
+    Destination Buffer:
+    - A pointer to the character array where the read text will be stored.
+    - You must allocate enough memory for this array before calling fgets().
+
+[2] n (Data Type: int)
+    Maximum Character Count:
+    - The maximum number of characters to be read, INCLUDING the final
+      null-terminator ('\0').
+    - fgets() reads at most (n - 1) characters from the input stream and
+      always appends '\0' at the end.
+
+[3] stream (Data Type: FILE *)
+    Input Source:
+    - A pointer to a FILE object that identifies the input stream.
+    - Common values are stdin (for keyboard/standard input) or a file pointer
+      returned by fopen().
+
+
+3. RETURN VALUE
+--------------------------------------------------------------------------------
+- Success:
+  Returns the same pointer 'str' passed as the first argument.
+
+- End-of-File (EOF) with no characters read:
+  Returns NULL without modifying 'str'.
+
+- Read Error:
+  Returns NULL (the contents of 'str' become indeterminate).
+
+
+4. WHEN fgets() STOPS READING
+--------------------------------------------------------------------------------
+fgets() reads characters sequentially from 'stream' and stops immediately when
+ANY ONE of these three conditions happens first:
+
+  1. (n - 1) characters have been read.
+  2. A newline character ('\n') is encountered (Note: fgets() INCLUDES '\n'
+     in 'str' if there is room).
+  3. End-of-File (EOF) is reached.
+
+
+5. COMMON USE CASES & CODE EXAMPLES
+--------------------------------------------------------------------------------
+[Use Case 1] Reading User Input Safely (Replacing gets())
+Unlike the deprecated gets(), fgets() prevents buffer overflows by enforcing a
+strict size limit.
+
+    #include <stdio.h>
+    #include <string.h>
+
+    int main() {
+        char name[50];
+        printf("Enter your name: ");
+
+        if (fgets(name, sizeof(name), stdin) != NULL) {
+            // Optional: Strip the trailing newline character
+            name[strcspn(name, "\n")] = '\0';
+            printf("Hello, %s!\n", name);
+        }
+        return 0;
+    }
+
+[Use Case 2] Reading a File Line-by-Line
+Because fgets() returns NULL at EOF, it works cleanly as a while loop condition.
+
+    #include <stdio.h>
+
+    int main() {
+        FILE *file = fopen("data.txt", "r");
+        char line[256];
+
+        if (file == NULL) return 1;
+
+        while (fgets(line, sizeof(line), file) != NULL) {
+            printf("%s", line);
+        }
+
+        fclose(file);
+        return 0;
+    }
+
+
+6. KEY EDGE CASES TO WATCH OUT FOR
+--------------------------------------------------------------------------------
+- Trailing Newline ('\n'):
+  If the input line is shorter than (n - 1), fgets() stores the '\n' right
+  before the '\0'.
+
+- Leftover Input in Buffer:
+  If the user types more than (n - 1) characters, fgets() stops at (n - 1),
+  leaving the remaining characters in the input stream for the next read.
+
+- n <= 0 Behavior:
+  If n is 0 or negative, behavior is undefined (or returns NULL depending on
+  the C standard/compiler). If n == 1, it reads zero characters and only
+  writes '\0' to 'str'.
+================================================================================
